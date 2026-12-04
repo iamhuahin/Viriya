@@ -1,4 +1,4 @@
-const API_URL = "วาง_URL_ของ_APPS_SCRIPT_วิริยะ_ตรงนี้";
+const API_URL = "https://script.google.com/macros/s/AKfycbxzCWMF76mSVDnPJu7-1rOuHfCeluCARIrd74Gh_EdMHLnhALL9bigsUo4QPbjkocrH/exec";
 
 // ==================== 1. INDEXED DB (แยกฐานข้อมูลชื่อ ViriyaDB) ====================
 const DB_NAME = 'ViriyaDB';
@@ -51,7 +51,7 @@ async function dbClear(storeName) {
 
 // ==================== 2. GLOBAL STATE & INIT ====================
 let allSubjects = [];
-let userProgress = {}; // key: `${subjectName}_${rowIndex}` -> { status: 'correct'|'wrong', seen: bool }
+let userProgress = {};
 let speechDict = {};
 let currentFontScale = 1.0;
 
@@ -229,13 +229,11 @@ function cleanSpeechText(raw) {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-// สร้างคำอ่านเฉลยอัจฉริยะ (อ่านเนื้อหาจริงของข้อถูก และขยายความเมื่อเจอ "ถูกทุกข้อ" หรือ "ถูกทั้งข้อ...")
 function buildSmartAnswerSpeech(item) {
   const correctKey = normalizeChoiceKey(item.correct);
   const ansText = (item.choices[correctKey] || '').trim();
   if (!ansText) return '';
 
-  // กรณี "ถูกทุกข้อ" -> อ่านไล่ตัวเลือก ก, ข, ค (ที่ไม่ใช่ตัวเลือก "ถูกทุกข้อ" เอง)
   if (ansText.includes('ถูกทุกข้อ')) {
     const parts = [];
     CHOICE_KEYS.forEach(k => {
@@ -246,7 +244,6 @@ function buildSmartAnswerSpeech(item) {
     return `คำตอบที่ถูกต้องคือ ถูกทุกข้อ ได้แก่ ${parts.join(' , ')}`;
   }
 
-  // กรณี "ถูกทั้งข้อ ข. และ ค." หรือมีการอ้างอิงตัวเลือก ก ข ค ง ในคำตอบ
   const mentionedKeys = [];
   CHOICE_KEYS.forEach(k => {
     if (k !== correctKey && new RegExp(`ข้อ\\s*${k}|${k}\\.`).test(ansText)) {
@@ -368,7 +365,6 @@ function renderQuizQuestion() {
 
   detectReferenceChips(item.question);
 
-  // สร้างปุ่มตัวเลือก ก - ง (เรียงลำดับตามชีต ไม่สลับ)
   const choicesEl = document.getElementById('quiz-choices');
   choicesEl.innerHTML = '';
   const correctKey = normalizeChoiceKey(item.correct);
@@ -383,11 +379,9 @@ function renderQuizQuestion() {
     btn.innerHTML = `<span class="choice-prefix">${k}.</span><span>${text}</span>`;
 
     if (quizConfig.level === '1') {
-      // ระดับ 1: ไฮไลต์สีเขียวที่ข้อถูกตั้งแต่ต้น และล็อกการกดเลือก
       btn.disabled = true;
       if (k === correctKey) btn.classList.add('is-correct');
     } else {
-      // ระดับ 2 และ 3: กดเลือกตอบได้ทันที
       btn.onclick = () => handleChoiceSelect(k);
     }
     choicesEl.appendChild(btn);
@@ -412,7 +406,6 @@ function renderQuizQuestion() {
     if (quizConfig.tts) speak(`ข้อ ${item.no} ${item.question}`);
     startCountdown(quizConfig.delaySec, () => handleTimeOut());
   } else {
-    // ระดับ 3
     speakAnsBtn.classList.add('hidden');
     timerEl.classList.add('hidden');
     pauseBtn.classList.add('hidden');
@@ -429,7 +422,6 @@ async function handleChoiceSelect(selectedKey) {
   const correctKey = normalizeChoiceKey(item.correct);
   const isCorrect = selectedKey === correctKey;
 
-  // เปลี่ยนสีตัวเลือกและล็อกปุ่ม
   document.querySelectorAll('#quiz-choices .choice-btn').forEach(btn => {
     btn.disabled = true;
     const k = btn.dataset.choiceKey;
@@ -439,7 +431,6 @@ async function handleChoiceSelect(selectedKey) {
 
   document.getElementById('btn-speak-ans').classList.remove('hidden');
 
-  // บันทึกคะแนนและสถานะความจำ
   const progKey = `${quizConfig.subjectName}_${item.rowIndex}`;
   await saveProgress(progKey, { status: isCorrect ? 'correct' : 'wrong', seen: true });
 
@@ -451,12 +442,10 @@ async function handleChoiceSelect(selectedKey) {
     }
   }
 
-  // อ่านเสียงเฉลยข้อที่ถูก
   if (quizConfig.tts) {
     speak(buildSmartAnswerSpeech(item));
   }
 
-  // ถ้าระดับ 2 หลังตอบแล้วรอ 15 วินาทีเพื่อไปข้อถัดไปอัตโนมัติ (กดข้ามเองหรือกดพักได้)
   if (quizConfig.level === '2') {
     startCountdown(15, () => nextQuestion());
   }

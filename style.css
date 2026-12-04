@@ -1,0 +1,419 @@
+:root {
+  --bg-page: #09090b;
+  --bg-shell: #111114;
+  --card-bg: #18181b;
+  --card-elevated: #222226;
+  --border-color: #2e2e34;
+  --accent: #f97316;
+  --accent-hover: #fb923c;
+  --accent-secondary: #facc15;
+  --accent-dim: rgba(249, 115, 22, 0.16);
+  --text-main: #fafafa;
+  --text-muted: #a1a1aa;
+  --success: #22c55e;
+  --success-bg: rgba(34, 197, 94, 0.15);
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.15);
+  --font-scale: 1;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+}
+
+#app-shell {
+  width: 100%;
+  background-color: var(--bg-shell);
+  min-height: 100vh;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-left: 1px solid #1f1f23;
+  border-right: 1px solid #1f1f23;
+  transition: max-width 0.25s ease;
+}
+
+#app-shell.view-mobile { max-width: 480px; }
+#app-shell.view-tablet { max-width: 820px; padding: 24px; }
+#app-shell.view-pc { max-width: 1200px; padding: 32px; }
+
+/* แถบด้านบน */
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.brand-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.brand-mini img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.brand-mini h1 {
+  font-size: 1.3rem;
+  color: var(--accent-secondary);
+  font-weight: 700;
+}
+
+.toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-group {
+  display: inline-flex;
+  background: var(--card-bg);
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+
+.pill-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill-btn.active {
+  background: var(--accent);
+  color: #000000;
+}
+
+.btn-sync {
+  background: var(--card-elevated);
+  color: var(--accent-secondary);
+  border: 1px solid var(--accent);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-sync:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* การ์ดและฟอร์ม */
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.section-title {
+  font-size: 1.05rem;
+  color: var(--accent-secondary);
+  margin-bottom: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+select, input[type="number"], input[type="text"] {
+  width: 100%;
+  background: var(--bg-page);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+select:focus, input:focus { outline: none; border-color: var(--accent); }
+
+.radio-list { display: flex; flex-direction: column; gap: 8px; }
+.radio-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card-elevated);
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.radio-item input[type="radio"] {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+
+.range-inputs, .grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+#app-shell.view-tablet .setup-grid,
+#app-shell.view-pc .setup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* ปุ่มกดหลัก */
+.btn {
+  border: none;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn:active { transform: scale(0.98); }
+.btn-full { width: 100%; }
+.btn-primary { background: var(--accent); color: #000000; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+.btn-outline:hover { border-color: var(--accent); color: var(--accent-secondary); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-sm { padding: 7px 12px; font-size: 0.85rem; border-radius: 8px; }
+
+/* หน้าติว & ตัวเลือก 4 ข้อ */
+.quiz-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.badge {
+  background: var(--accent-dim);
+  color: var(--accent-secondary);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.timer-box {
+  background: #2a1515;
+  color: #fca5a5;
+  border: 1px solid var(--danger);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.q-text {
+  font-size: calc(1.2rem * var(--font-scale));
+  line-height: 1.7;
+  margin-bottom: 14px;
+  white-space: pre-line;
+}
+
+.choices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.choice-btn {
+  width: 100%;
+  text-align: left;
+  background: var(--card-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 13px 16px;
+  border-radius: 10px;
+  font-size: calc(1.08rem * var(--font-scale));
+  line-height: 1.5;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  transition: all 0.18s;
+}
+
+.choice-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.choice-btn:disabled {
+  cursor: default;
+}
+
+.choice-prefix {
+  font-weight: 700;
+  color: var(--accent-secondary);
+  min-width: 24px;
+}
+
+/* สถานะสีตัวเลือกเมื่อเฉลย */
+.choice-btn.is-correct {
+  background: var(--success-bg) !important;
+  border-color: var(--success) !important;
+  color: var(--success) !important;
+  font-weight: 700;
+}
+
+.choice-btn.is-correct .choice-prefix {
+  color: var(--success) !important;
+}
+
+.choice-btn.is-wrong {
+  background: var(--danger-bg) !important;
+  border-color: var(--danger) !important;
+  color: #fca5a5 !important;
+}
+
+.choice-btn.is-wrong .choice-prefix {
+  color: var(--danger) !important;
+}
+
+.ref-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.btn-ref {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid #38bdf8;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.quiz-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Modal แง้มดูข้ออ้างอิง */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 999;
+}
+
+.modal-box {
+  background: var(--card-bg);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.modal-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* คลังข้อสอบ & Focus Mode */
+.browse-item {
+  border-bottom: 1px solid var(--border-color);
+  padding: 16px 0;
+}
+.browse-item:last-child { border-bottom: none; }
+
+.browse-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.browse-choice {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: calc(0.98rem * var(--font-scale));
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+
+.browse-choice.correct-highlight {
+  background: var(--success-bg);
+  color: var(--success);
+  font-weight: 700;
+  border-left: 3px solid var(--success);
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.hidden { display: none !important; }

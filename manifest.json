@@ -1,0 +1,18 @@
+{
+  "name": "วิริยะ รวมข้อสอบแบบธรรมเนียมและเหล่าช่าง",
+  "short_name": "วิริยะ",
+  "description": "คลังข้อสอบปรนัยพร้อมระบบเสียงอ่านเฉลยอัจฉริยะ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090b",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "Viriya.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

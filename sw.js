@@ -1,4 +1,4 @@
-const CACHE_NAME = 'viriya-v5';
+const CACHE_NAME = 'viriya-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -30,7 +30,6 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // โหลดไฟล์โค้ดและพจนานุกรมจากเน็ตก่อนเสมอ เพื่อไม่ให้ค้างคำอ่านเก่า
   const isDynamicAsset = url.pathname.endsWith('/dictionary.json') || url.pathname.endsWith('/app.js');
 
   if (isDynamicAsset) {

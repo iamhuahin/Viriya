@@ -201,9 +201,9 @@ function toggleDelayInput() {
 // ==================== 4. SMART TTS & MULTI-CHOICE EXPLANATION ====================
 async function loadDictionary() {
   try {
-    const res = await fetch('./dictionary.json');
+    const res = await fetch('./dictionary.json', { cache: 'no-store' });
     const data = await res.json();
-    speechDict = { ...data.abbreviations, ...data.engineer_terms };
+    speechDict = { ...(data.abbreviations || {}), ...(data.engineer_terms || {}) };
   } catch (e) {}
 }
 
@@ -220,11 +220,28 @@ function arabicToThai(text) {
 function cleanSpeechText(raw) {
   if (!raw) return '';
   let text = thaiToArabic(String(raw).trim());
+
+  // 1. แทนที่รหัสแบบ ทบ. เฉพาะเจาะจงก่อนเสมอ เพื่อไม่ให้ "ทบ." ถูกแปลงเป็น "กองทัพบก" ตัดหน้า
+  const specialCodes = [
+    { pattern: /ทบ\.?\s*468-521\s*แบบ\s*1/g, speech: ' ทอ บอ สี่ หก แปด ขีด ห้า สอง หนึ่ง แบบ 1 ' },
+    { pattern: /ทบ\.?\s*400-007/g, speech: ' ทอ บอ สี่ ศูนย์ ศูนย์ ขีด ศูนย์ ศูนย์ เจ็ด ' },
+    { pattern: /ทบ\.?\s*465-327/g, speech: ' ทอ บอ สี่ หก ห้า ขีด สาม สอง เจ็ด ' },
+    { pattern: /ทบ\.?\s*400-006/g, speech: ' ทอ บอ สี่ ศูนย์ ศูนย์ ขีด ศูนย์ ศูนย์ หก ' }
+  ];
+
+  for (const item of specialCodes) {
+    text = text.replace(item.pattern, item.speech);
+  }
+
+  // 2. แทนที่คำอื่นๆ ในพจนานุกรม โดยเรียงจากยาวไปสั้น
   const keys = Object.keys(speechDict).sort((a, b) => b.length - a.length);
   for (const k of keys) {
-    const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const cleanKey = thaiToArabic(k);
+    if (!cleanKey) continue;
+    const escaped = cleanKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     text = text.replace(new RegExp(escaped, 'g'), ` ${speechDict[k]} `);
   }
+
   return text.replace(/\s+/g, ' ').trim();
 }
 
@@ -360,7 +377,6 @@ function renderQuizQuestion() {
   document.getElementById('quiz-qno').innerText = `ข้อ ${item.no || item.rowIndex}`;
   document.getElementById('quiz-question').innerText = item.question;
 
-  // ซ่อนตัวจับเวลาและปุ่มพักเวลาทั้งหมด
   const timerEl = document.getElementById('quiz-timer');
   const pauseBtn = document.getElementById('btn-pause-timer');
   if (timerEl) timerEl.classList.add('hidden');
@@ -425,7 +441,6 @@ async function handleChoiceSelect(selectedKey) {
   await saveProgress(progKey, { status: isCorrect ? 'correct' : 'wrong', seen: true });
 
   if (isCorrect) {
-    // ตอบถูก: แสดงสีเขียว 1 วินาที แล้วข้ามไปข้อต่อไปทันที ไม่สั่งอ่านเสียง
     sessionStats.correct++;
     document.getElementById('btn-speak-ans').classList.add('hidden');
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -434,7 +449,6 @@ async function handleChoiceSelect(selectedKey) {
       nextQuestion();
     }, 1000);
   } else {
-    // ตอบผิด: แสดงสีแดง + ชี้ข้อถูกสีเขียวค้างไว้จนกว่าจะกดข้อถัดไป และสั่งอ่านเสียงเฉลย
     if (!sessionStats.wrongList.some(x => x.rowIndex === item.rowIndex)) {
       sessionStats.wrongList.push(item);
     }

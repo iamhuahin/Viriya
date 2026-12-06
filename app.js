@@ -219,24 +219,38 @@ function arabicToThai(text) {
 
 function cleanSpeechText(raw) {
   if (!raw) return '';
-  let text = thaiToArabic(String(raw).trim());
+  let text = String(raw).trim();
 
-  // 1. แทนที่รหัสแบบ ทบ. เฉพาะเจาะจงก่อนเสมอ เพื่อไม่ให้ "ทบ." ถูกแปลงเป็น "กองทัพบก" ตัดหน้า
-  const specialCodes = [
-    { pattern: /ทบ\.?\s*468-521\s*แบบ\s*1/g, speech: ' ทอ บอ สี่ หก แปด ขีด ห้า สอง หนึ่ง แบบ 1 ' },
-    { pattern: /ทบ\.?\s*400-007/g, speech: ' ทอ บอ สี่ ศูนย์ ศูนย์ ขีด ศูนย์ ศูนย์ เจ็ด ' },
-    { pattern: /ทบ\.?\s*465-327/g, speech: ' ทอ บอ สี่ หก ห้า ขีด สาม สอง เจ็ด ' },
-    { pattern: /ทบ\.?\s*400-006/g, speech: ' ทอ บอ สี่ ศูนย์ ศูนย์ ขีด ศูนย์ ศูนย์ หก ' }
+  // 1. ดักจับรหัส ทบ. ทั้งเลขไทยและเลขอารบิกเป็นลำดับแรกสุด
+  const specialThaiAndArabicCodes = [
+    {
+      pattern: /(?:แบบ\s*)?ทบ\.?\s*(?:๔๐๐-๐๐๖|400-006)/g,
+      speech: ' ทอ บอ สี่ ศูนย์ ศูนย์ ขีด ศูนย์ ศูนย์ หก '
+    },
+    {
+      pattern: /(?:แบบ\s*)?ทบ\.?\s*(?:๔๖๘-๕๒๑\s*แบบ\s*[๑1]|468-521\s*แบบ\s*1)/g,
+      speech: ' ทอ บอ สี่ หก แปด ขีด ห้า สอง หนึ่ง แบบ 1 '
+    },
+    {
+      pattern: /(?:แบบ\s*)?ทบ\.?\s*(?:๔๐๐-๐๐๗|400-007)/g,
+      speech: ' ทอ บอ สี่ ศูนย์ ศูนย์ ขีด ศูนย์ ศูนย์ เจ็ด '
+    },
+    {
+      pattern: /(?:แบบ\s*)?ทบ\.?\s*(?:๔๖๕-๓๒๗|465-327)/g,
+      speech: ' ทอ บอ สี่ หก ห้า ขีด สาม สอง เจ็ด '
+    }
   ];
 
-  for (const item of specialCodes) {
+  for (const item of specialThaiAndArabicCodes) {
     text = text.replace(item.pattern, item.speech);
   }
 
-  // 2. แทนที่คำอื่นๆ ในพจนานุกรม โดยเรียงจากยาวไปสั้น
+  // 2. แปลงเลขไทยที่เหลือเป็นเลขอารบิก แล้วแทนที่คำจากพจนานุกรม (เรียงจากยาวไปสั้น)
+  text = thaiToArabic(text);
+
   const keys = Object.keys(speechDict).sort((a, b) => b.length - a.length);
   for (const k of keys) {
-    const cleanKey = thaiToArabic(k);
+    const cleanKey = thaiToArabic(k).trim();
     if (!cleanKey) continue;
     const escaped = cleanKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     text = text.replace(new RegExp(escaped, 'g'), ` ${speechDict[k]} `);

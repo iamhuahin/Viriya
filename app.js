@@ -97,12 +97,14 @@ function applyFontScale(scale) {
 
   const btnReset = document.getElementById('btn-font-reset');
   const btnInc = document.getElementById('btn-font-inc');
-  if (currentFontScale <= 1.0) {
-    btnReset.classList.add('active');
-    btnInc.classList.remove('active');
-  } else {
-    btnReset.classList.remove('active');
-    btnInc.classList.add('active');
+  if (btnReset && btnInc) {
+    if (currentFontScale <= 1.0) {
+      btnReset.classList.add('active');
+      btnInc.classList.remove('active');
+    } else {
+      btnReset.classList.remove('active');
+      btnInc.classList.add('active');
+    }
   }
 }
 
@@ -190,12 +192,6 @@ function toggleFilterInputs() {
   document.getElementById('filter-range-box').classList.toggle('hidden', val !== 'range');
   document.getElementById('filter-cat-box').classList.toggle('hidden', val !== 'category');
   document.getElementById('filter-status-box').classList.toggle('hidden', val !== 'status');
-}
-
-function toggleDelayInput() {
-  const lvl = document.getElementById('select-level').value;
-  const delayBox = document.getElementById('delay-setting-box');
-  if (delayBox) delayBox.classList.toggle('hidden', lvl !== '2');
 }
 
 // ==================== 4. SMART TTS & MULTI-CHOICE EXPLANATION ====================
@@ -391,11 +387,6 @@ function renderQuizQuestion() {
   document.getElementById('quiz-qno').innerText = `ข้อ ${item.no || item.rowIndex}`;
   document.getElementById('quiz-question').innerText = item.question;
 
-  const timerEl = document.getElementById('quiz-timer');
-  const pauseBtn = document.getElementById('btn-pause-timer');
-  if (timerEl) timerEl.classList.add('hidden');
-  if (pauseBtn) pauseBtn.classList.add('hidden');
-
   detectReferenceChips(item.question);
 
   const choicesEl = document.getElementById('quiz-choices');
@@ -461,7 +452,7 @@ async function handleChoiceSelect(selectedKey) {
 
     autoNextTimeout = setTimeout(() => {
       nextQuestion();
-    }, 1000);
+    }, 500);
   } else {
     if (!sessionStats.wrongList.some(x => x.rowIndex === item.rowIndex)) {
       sessionStats.wrongList.push(item);
@@ -540,7 +531,7 @@ async function saveProgress(key, patch) {
   await dbPut('progress', updated);
 }
 
-// ==================== 6. ตัวช่วยแง้มดูข้ออ้างอิง ====================
+// ==================== 6. ตัวช่วยแง้มดูข้ออ้างอิง (แสดงเฉพาะโจทย์ ไม่แสดงเฉลย) ====================
 function detectReferenceChips(questionText) {
   const container = document.getElementById('ref-chips-container');
   container.innerHTML = '';
@@ -584,18 +575,15 @@ function navigateModalRow(delta) {
 function renderModalContent() {
   const item = currentSubjectItems.find(i => i.rowIndex === modalRowIndex);
   if (!item) return;
-  const correctKey = normalizeChoiceKey(item.correct);
 
-  document.getElementById('modal-ref-title').innerText = `ข้อที่ ${item.no} (แถวที่ ${item.rowIndex} ในชีต)`;
+  document.getElementById('modal-ref-title').innerText = `โจทย์ข้อที่ ${item.no}`;
   document.getElementById('modal-ref-q').innerText = item.question;
 
-  const choicesHtml = CHOICE_KEYS.map(k => {
-    if (!item.choices[k]) return '';
-    const isCorrect = k === correctKey;
-    return `<div class="browse-choice ${isCorrect ? 'correct-highlight' : ''}">${k}. ${item.choices[k]}</div>`;
-  }).join('');
-
-  document.getElementById('modal-ref-choices').innerHTML = choicesHtml;
+  const choicesEl = document.getElementById('modal-ref-choices');
+  if (choicesEl) {
+    choicesEl.innerHTML = '';
+    choicesEl.classList.add('hidden');
+  }
 }
 
 function closeRefModal() {

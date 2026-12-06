@@ -102,16 +102,11 @@
 
           <div class="form-group">
             <label class="form-label">ระดับการติว</label>
-            <select id="select-level" onchange="toggleDelayInput()">
-              <option value="1">ระดับ 1 — อ่านจำ (ไฮไลต์ข้อถูกสีเขียวทันที)</option>
-              <option value="2">ระดับ 2 — ฝึกแข่งเวลา (กดเลือกตอบก่อนหมดเวลา)</option>
-              <option value="3">ระดับ 3 — วัดผล & เก็บคะแนน (ไม่จับเวลา)</option>
+            <select id="select-level">
+              <option value="1">ระดับ 1 - ทบทวน</option>
+              <option value="2">ระดับ 2 - ฝึกทำข้อสอบ</option>
+              <option value="3">ระดับ 3 - จำลองการสอบเก็บคะแนน</option>
             </select>
-          </div>
-
-          <div id="delay-setting-box" class="form-group hidden">
-            <label class="form-label">เวลาคิดโจทย์ต่อข้อ (วินาที)</label>
-            <input type="number" id="input-delay" value="15" min="3" max="120">
           </div>
 
           <div class="grid-2 form-group">
@@ -262,7 +257,7 @@
         <button class="btn btn-outline btn-sm" onclick="closeRefModal()">✖ ปิด</button>
       </div>
       <div id="modal-ref-q" class="q-text" style="font-size: 1.05rem;"></div>
-      <div id="modal-ref-choices"></div>
+      <div id="modal-ref-choices" class="hidden"></div>
       <div class="modal-nav">
         <button class="btn btn-outline btn-sm" onclick="navigateModalRow(-1)">⬅ ข้อก่อนหน้า (ในชีต)</button>
         <button class="btn btn-outline btn-sm" onclick="navigateModalRow(1)">ข้อถัดไป (ในชีต) ➡</button>

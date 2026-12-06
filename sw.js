@@ -1,4 +1,4 @@
-const CACHE_NAME = 'viriya-v6';
+const CACHE_NAME = 'viriya-v7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

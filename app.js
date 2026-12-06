@@ -59,9 +59,7 @@ let quizQueue = [];
 let currentQuizIdx = 0;
 let currentSubjectItems = [];
 let quizConfig = {};
-let timerInterval = null;
-let timeRemaining = 0;
-let isPaused = false;
+let autoNextTimeout = null;
 let isAnswered = false;
 let sessionStats = { correct: 0, wrongList: [] };
 
@@ -196,7 +194,8 @@ function toggleFilterInputs() {
 
 function toggleDelayInput() {
   const lvl = document.getElementById('select-level').value;
-  document.getElementById('delay-setting-box').classList.toggle('hidden', lvl !== '2');
+  const delayBox = document.getElementById('delay-setting-box');
+  if (delayBox) delayBox.classList.toggle('hidden', lvl !== '2');
 }
 
 // ==================== 4. SMART TTS & MULTI-CHOICE EXPLANATION ====================
@@ -280,7 +279,7 @@ function speak(text) {
 
 // ==================== 5. SCREEN NAVIGATION & QUIZ ENGINE ====================
 function showScreen(name) {
-  clearTimers();
+  clearAutoNext();
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
   const isHome = name === 'setup';
@@ -303,7 +302,6 @@ function startQuiz(customQueue = null) {
   quizConfig = {
     subjectName: subj.name,
     level: document.getElementById('select-level').value,
-    delaySec: parseInt(document.getElementById('input-delay').value || '15'),
     tts: document.getElementById('select-tts').value === 'on'
   };
 
@@ -352,8 +350,7 @@ function startQuiz(customQueue = null) {
 }
 
 function renderQuizQuestion() {
-  clearTimers();
-  isPaused = false;
+  clearAutoNext();
   isAnswered = false;
   const item = quizQueue[currentQuizIdx];
   const progKey = `${quizConfig.subjectName}_${item.rowIndex}`;
@@ -362,6 +359,12 @@ function renderQuizQuestion() {
   document.getElementById('quiz-progress').innerText = `ข้อที่ ${currentQuizIdx + 1} / ${quizQueue.length}`;
   document.getElementById('quiz-qno').innerText = `ข้อ ${item.no || item.rowIndex}`;
   document.getElementById('quiz-question').innerText = item.question;
+
+  // ซ่อนตัวจับเวลาและปุ่มพักเวลาทั้งหมด
+  const timerEl = document.getElementById('quiz-timer');
+  const pauseBtn = document.getElementById('btn-pause-timer');
+  if (timerEl) timerEl.classList.add('hidden');
+  if (pauseBtn) pauseBtn.classList.add('hidden');
 
   detectReferenceChips(item.question);
 
@@ -388,35 +391,24 @@ function renderQuizQuestion() {
   });
 
   const speakAnsBtn = document.getElementById('btn-speak-ans');
-  const timerEl = document.getElementById('quiz-timer');
-  const pauseBtn = document.getElementById('btn-pause-timer');
 
   if (quizConfig.level === '1') {
     speakAnsBtn.classList.remove('hidden');
-    timerEl.classList.add('hidden');
-    pauseBtn.classList.add('hidden');
     if (quizConfig.tts) {
       speak(`ข้อ ${item.no} ${item.question} ... ${buildSmartAnswerSpeech(item)}`);
     }
-  } else if (quizConfig.level === '2') {
-    speakAnsBtn.classList.add('hidden');
-    timerEl.classList.remove('hidden');
-    pauseBtn.classList.remove('hidden');
-    pauseBtn.innerText = '⏸ พัก';
-    if (quizConfig.tts) speak(`ข้อ ${item.no} ${item.question}`);
-    startCountdown(quizConfig.delaySec, () => handleTimeOut());
   } else {
     speakAnsBtn.classList.add('hidden');
-    timerEl.classList.add('hidden');
-    pauseBtn.classList.add('hidden');
-    if (quizConfig.tts) speak(`ข้อ ${item.no} ${item.question}`);
+    if (quizConfig.tts) {
+      speak(`ข้อ ${item.no} ${item.question}`);
+    }
   }
 }
 
 async function handleChoiceSelect(selectedKey) {
   if (isAnswered) return;
   isAnswered = true;
-  clearTimers();
+  clearAutoNext();
 
   const item = quizQueue[currentQuizIdx];
   const correctKey = normalizeChoiceKey(item.correct);
@@ -429,83 +421,39 @@ async function handleChoiceSelect(selectedKey) {
     if (k === selectedKey && !isCorrect) btn.classList.add('is-wrong');
   });
 
-  document.getElementById('btn-speak-ans').classList.remove('hidden');
-
   const progKey = `${quizConfig.subjectName}_${item.rowIndex}`;
   await saveProgress(progKey, { status: isCorrect ? 'correct' : 'wrong', seen: true });
 
   if (isCorrect) {
+    // ตอบถูก: แสดงสีเขียว 1 วินาที แล้วข้ามไปข้อต่อไปทันที ไม่สั่งอ่านเสียง
     sessionStats.correct++;
+    document.getElementById('btn-speak-ans').classList.add('hidden');
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+    autoNextTimeout = setTimeout(() => {
+      nextQuestion();
+    }, 1000);
   } else {
+    // ตอบผิด: แสดงสีแดง + ชี้ข้อถูกสีเขียวค้างไว้จนกว่าจะกดข้อถัดไป และสั่งอ่านเสียงเฉลย
     if (!sessionStats.wrongList.some(x => x.rowIndex === item.rowIndex)) {
       sessionStats.wrongList.push(item);
     }
-  }
-
-  if (quizConfig.tts) {
-    speak(buildSmartAnswerSpeech(item));
-  }
-
-  if (quizConfig.level === '2') {
-    startCountdown(15, () => nextQuestion());
-  }
-}
-
-async function handleTimeOut() {
-  if (isAnswered) return;
-  isAnswered = true;
-
-  const item = quizQueue[currentQuizIdx];
-  const correctKey = normalizeChoiceKey(item.correct);
-
-  document.querySelectorAll('#quiz-choices .choice-btn').forEach(btn => {
-    btn.disabled = true;
-    if (btn.dataset.choiceKey === correctKey) btn.classList.add('is-correct');
-  });
-
-  document.getElementById('btn-speak-ans').classList.remove('hidden');
-
-  const progKey = `${quizConfig.subjectName}_${item.rowIndex}`;
-  await saveProgress(progKey, { status: 'wrong', seen: true });
-  if (!sessionStats.wrongList.some(x => x.rowIndex === item.rowIndex)) {
-    sessionStats.wrongList.push(item);
-  }
-
-  if (quizConfig.tts) {
-    speak(`หมดเวลา ... ${buildSmartAnswerSpeech(item)}`);
-  }
-
-  startCountdown(15, () => nextQuestion());
-}
-
-function startCountdown(seconds, onComplete) {
-  timeRemaining = seconds;
-  updateTimerDisplay();
-  timerInterval = setInterval(() => {
-    if (isPaused) return;
-    timeRemaining--;
-    updateTimerDisplay();
-    if (timeRemaining <= 0) {
-      clearTimers();
-      onComplete();
+    document.getElementById('btn-speak-ans').classList.remove('hidden');
+    if (quizConfig.tts) {
+      speak(buildSmartAnswerSpeech(item));
     }
-  }, 1000);
+  }
 }
 
-function updateTimerDisplay() {
-  document.getElementById('quiz-timer').innerText = `⏱ ${timeRemaining} วิ`;
-}
-
-function togglePauseTimer() {
-  isPaused = !isPaused;
-  document.getElementById('btn-pause-timer').innerText = isPaused ? '▶ ต่อ' : '⏸ พัก';
-}
-
-function clearTimers() {
-  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+function clearAutoNext() {
+  if (autoNextTimeout) {
+    clearTimeout(autoNextTimeout);
+    autoNextTimeout = null;
+  }
 }
 
 function nextQuestion() {
+  clearAutoNext();
   if (currentQuizIdx + 1 < quizQueue.length) {
     currentQuizIdx++;
     renderQuizQuestion();
@@ -515,6 +463,7 @@ function nextQuestion() {
 }
 
 function prevQuestion() {
+  clearAutoNext();
   if (currentQuizIdx > 0) {
     currentQuizIdx--;
     renderQuizQuestion();
@@ -522,7 +471,7 @@ function prevQuestion() {
 }
 
 function finishQuiz() {
-  clearTimers();
+  clearAutoNext();
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   showScreen('summary');
 
